@@ -1,10 +1,9 @@
 // ---------- feel: how a player's timing and dynamics move away from the grid, deterministic per seed ----------
 // Its parts: one slow drift for the whole player (shared-drift.ts); each voice's own draws (voice-draws.ts); timing,
 // a template, the drift and each voice's residual, scaled by humanize and capped (timing.ts); a ladder of levels,
-// accents shaped round (contour.ts), dynamics and intensity (dynamics.ts); the body's loudness cap, applied last
-// (capped-velocities.ts). Uses performer/, generative/randomness/ and generative/noise/ for its draws and drift,
+// accents shaped round (contour.ts), dynamics and intensity (dynamics.ts); the body's loudness cap, applied last inside
+// Dynamics.phrase(), not a step of the face, so no caller skips it (capped-velocities.ts). Uses performer/, generative/randomness/ and generative/noise/ for its draws and drift,
 // audio/music/meter/ for templates and tempo
-export { cappedVelocities, type VelocityStroke } from './capped-velocities.ts';
 export { DEFAULT_CONTOUR, type AccentContour, type ContourStroke } from './contour.ts';
 export {
   DEFAULT_LADDER,
@@ -14,6 +13,7 @@ export {
   type DynamicsLadder,
   type DynamicsShape,
   type IntensityTier,
+  type PhraseStroke,
   type StrokeDynamics,
   type VelocityRange,
 } from './dynamics.ts';
