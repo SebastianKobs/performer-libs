@@ -14,11 +14,23 @@ export const MOUNTS = Object.freeze(['generative/', 'audio/']);
 // faces. A crossing the order or the table doesn't allow fails at once.
 // Each library's row is what it uses: the mounted libraries first, each with an empty row, then this repo's.
 export const LIBRARY_LAYOUT = Object.freeze({
-  order: ['audio/base/util/', 'performer/'],
+  order: [
+    'generative/randomness/',
+    'generative/paths/',
+    'audio/base/util/',
+    'audio/music/meter/',
+    'performer/',
+    'assignment/',
+  ],
   libraries: [],
   packages: {
+    'generative/randomness/': [],
+    'generative/paths/': [],
     'audio/base/util/': [],
+    'audio/music/meter/': [],
     'performer/': ['audio/base/util/'],
+    // generative/randomness/ for its tests' seeded draws alone: a mounted test helper can't be reached from here
+    'assignment/': ['performer/', 'generative/paths/', 'audio/music/meter/', 'generative/randomness/'],
   },
 });
 // the short names a module may have: none, the libraries' domain has no short words of its own yet

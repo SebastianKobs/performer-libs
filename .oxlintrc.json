@@ -84,14 +84,14 @@
     {
       // one concept a file: a class a file at most, in the libraries and the tools; the tests' stand-ins keep theirs.
       // Each library's folder is listed beside tools/
-      "files": ["performer/**", "tools/**"],
+      "files": ["assignment/**", "performer/**", "tools/**"],
       "rules": { "eslint/max-classes-per-file": ["error", 1] }
     },
     {
       // simple control flow: a function's complexity, its branches and conditions, 10 at most in the libraries
       // and the tools; one past it is split into named steps, each a job. The tests keep theirs: a case reads top to bottom.
       // Each library's folder is listed beside tools/
-      "files": ["performer/**", "tools/**"],
+      "files": ["assignment/**", "performer/**", "tools/**"],
       "rules": { "eslint/complexity": ["error", { "max": 10 }] }
     },
     {
