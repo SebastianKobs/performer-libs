@@ -1,6 +1,7 @@
 // ---------- feel/capped-velocities: the body's loudness cap, applied last ----------
 
 import type { Performer, PlayedStroke } from '../performer/index.ts';
+import { placesInTime } from './time-order.ts';
 
 // A stroke with its velocity: who plays it, on what, when in ms, and how hard, from 0 to 1
 export interface VelocityStroke {
@@ -15,10 +16,9 @@ export interface VelocityStroke {
 // A bounce inside a double takes its energy from the rebound of the stroke before it: it is held at that stroke's
 // velocity, not at the rest curve, which would read its short interval as a stroke with no time to lift.
 export function cappedVelocities(performer: Performer, strokes: readonly VelocityStroke[]): number[] {
-  const inTime = [...strokes.keys()].sort((one, other) => (strokes[one]?.time ?? 0) - (strokes[other]?.time ?? 0));
   const capped = strokes.map(({ velocity }) => velocity);
   const last = new Map<string, { readonly played: PlayedStroke; readonly velocity: number }>();
-  for (const place of inTime) {
+  for (const place of placesInTime(strokes)) {
     const stroke = strokes[place];
     if (stroke === undefined) {
       continue;

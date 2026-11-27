@@ -1,8 +1,10 @@
 // ---------- feel/timing: where a player's strokes land off the grid, a shared drift and each voice's own residual ----------
 // A stroke's offset is its voice's template offset, the player's style, plus a random part scaled by humanize: the drift
-// every voice shares, so they move together, and a residual each voice draws alone. Deterministic per seed.
+// every voice shares, so they move together, and a residual each voice draws alone. Deterministic per seed. Last, inside
+// phrase(), no stroke comes closer to its effector's last than the performer allows, so no caller can skip it.
 import { normalDraw } from '../generative/noise/index.ts';
 import type { Randomness } from '../generative/randomness/index.ts';
+import type { Performer } from '../performer/index.ts';
 import {
   beatsToMs,
   msToBeats,
@@ -11,6 +13,7 @@ import {
   type TimingTemplate,
 } from '../audio/music/meter/index.ts';
 import { DEFAULT_DRIFT, SharedDrift, type DriftKind } from './shared-drift.ts';
+import { StrokeSpacing, type SpacedStroke } from './stroke-spacing.ts';
 import { VoiceDraws } from './voice-draws.ts';
 
 // How far a player strays at humanize 1, the sizes measured on players and scaled down, never up
@@ -24,12 +27,24 @@ export interface TimingSizes {
   readonly limit: number;
 }
 
-// A player's timing: humanize from 0 to 1, held there; its sizes, its drift's kind, and each voice's template by name
+// A player's timing: the performer whose body spaces its strokes; humanize from 0 to 1, held there; its sizes, its
+// drift's kind, and each voice's template by name
 export interface TimingShape {
+  readonly performer: Performer;
   readonly humanize: number;
   readonly sizes?: TimingSizes;
   readonly drift?: DriftKind;
   readonly templates?: Readonly<Record<string, TimingTemplate>>;
+}
+
+// A stroke to time: its voice, its grid position, the effector playing it and its target, and its time: where it stands
+// in ms before feel moves it, on the swung grid, its template not yet added. One timeline from phrase to phrase.
+export interface TimingStroke {
+  readonly voice: string;
+  readonly position: GridPosition;
+  readonly effector: string;
+  readonly target: string;
+  readonly time: number;
 }
 
 // A stroke's offset from its grid position, late positive, in ms and in beats at the tempo
@@ -48,19 +63,22 @@ export const DEFAULT_TIMING_SIZES: TimingSizes = Object.freeze({
 });
 
 // A player's timing. The drift moves only when the caller steps it, a beat or a bar; each voice draws its residual from
-// its own fork, by its name, so a voice added changes no other voice's offsets.
+// its own fork, by its name, so a voice added changes no other voice's offsets. Each effector's last played stroke is
+// kept from phrase to phrase, so it limits the next phrase's first.
 export class Timing {
   readonly #humanize: number;
   readonly #sizes: TimingSizes;
   readonly #templates: Readonly<Record<string, TimingTemplate>>;
   readonly #drift: SharedDrift;
   readonly #voices: VoiceDraws;
+  readonly #spacing: StrokeSpacing;
 
   constructor(
-    { humanize, sizes = DEFAULT_TIMING_SIZES, drift = DEFAULT_DRIFT, templates = {} }: TimingShape,
+    { performer, humanize, sizes = DEFAULT_TIMING_SIZES, drift = DEFAULT_DRIFT, templates = {} }: TimingShape,
     randomness: Randomness,
   ) {
     this.#voices = new VoiceDraws(randomness);
+    this.#spacing = new StrokeSpacing(performer);
     this.#humanize = Math.min(1, Math.max(0, humanize));
     this.#sizes = checkedSizes(sizes);
     this.#templates = templates;
@@ -72,9 +90,25 @@ export class Timing {
     this.#drift.step();
   }
 
-  // A stroke's offset: its voice's template at its position, plus the drift and a residual drawn for it, scaled by
-  // humanize and held within the limit
-  offset(voice: string, position: GridPosition, tempo: number): TimingOffset {
+  // Each stroke's offset, in the strokes' order: its voice's template at its position, plus the drift and a residual
+  // drawn for it, scaled by humanize and held within the limit, each drawn in the order given; then each held no
+  // earlier than its effector's last played stroke plus the shortest interval the performer allows. Refused where an
+  // effector can't reach its stroke's target.
+  phrase(strokes: readonly TimingStroke[], tempo: number): TimingOffset[] {
+    const drawn = strokes.map(({ voice, position }) => this.#offset(voice, position, tempo));
+    const spaced = strokes.map(({ effector, target, time }, place) => ({
+      effector,
+      target,
+      time,
+      played: time + (drawn[place]?.ms ?? 0),
+    }));
+    const played = this.#spacing.held(spaced);
+    return drawn.map((offset, place) => heldOffset(offset, spaced[place], played[place], tempo));
+  }
+
+  // a stroke's offset as drawn: its voice's template at its position, plus the drift and a residual drawn for it,
+  // scaled by humanize and held within the limit
+  #offset(voice: string, position: GridPosition, tempo: number): TimingOffset {
     const styleBeats = this.#styleBeats(voice, position, tempo);
     const randomMs = this.#randomMs(voice, tempo);
     return { ms: beatsToMs(styleBeats, tempo) + randomMs, beats: styleBeats + msToBeats(randomMs, tempo) };
@@ -99,6 +133,20 @@ export class Timing {
     // + 0 turns −0 into 0
     return capped * this.#humanize + 0;
   }
+}
+
+// The offset as drawn where the stroke plays where it was drawn; else the offset to where it was held, in ms and beats
+function heldOffset(
+  drawn: TimingOffset,
+  stroke: SpacedStroke | undefined,
+  played: number | undefined,
+  tempo: number,
+): TimingOffset {
+  if (stroke === undefined || played === undefined || played === stroke.played) {
+    return drawn;
+  }
+  const ms = played - stroke.time;
+  return { ms, beats: msToBeats(ms, tempo) };
 }
 
 // the sizes as they came, or an error saying the first thing wrong
