@@ -16,21 +16,25 @@ export const MOUNTS = Object.freeze(['generative/', 'audio/']);
 export const LIBRARY_LAYOUT = Object.freeze({
   order: [
     'generative/randomness/',
+    'generative/noise/',
     'generative/paths/',
     'audio/base/util/',
     'audio/music/meter/',
     'performer/',
     'assignment/',
+    'feel/',
   ],
   libraries: [],
   packages: {
     'generative/randomness/': [],
+    'generative/noise/': [],
     'generative/paths/': [],
     'audio/base/util/': [],
     'audio/music/meter/': [],
     'performer/': ['audio/base/util/'],
     // generative/randomness/ for its tests' seeded draws alone: a mounted test helper can't be reached from here
     'assignment/': ['performer/', 'generative/paths/', 'audio/music/meter/', 'generative/randomness/'],
+    'feel/': ['performer/', 'generative/randomness/', 'generative/noise/', 'audio/music/meter/'],
   },
 });
 // the short names a module may have: none, the libraries' domain has no short words of its own yet

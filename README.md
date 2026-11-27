@@ -4,8 +4,9 @@ How a musician plays, in TypeScript: a player's effectors, their reach and their
 
 - [`performer/`](performer/README.md): a player's body, its effectors' reach, speed and moves, and loudness capped by speed.
 - [`assignment/`](assignment/README.md): which effector plays each note, the cheapest the body can play.
+- [`feel/`](feel/README.md): timing and dynamics off the grid, a shared drift and each voice's own, a ladder of levels and accents.
 
-Reads: `generative/` and `audio/`, the two lower layers, mounted here as git submodules. A library reaches a mounted one through its entry by a relative path inside this tree, as `test/draws-in-turn.ts` reaches `generative/randomness/index.ts`. They're mounted, not installed: Node strips no types under `node_modules/`, so a library's TypeScript must sit in the tree. Of them, `performer/` reads `audio/base/util`, for a curve read between its points; `assignment/` reads `performer/`, `generative/paths` for its search and `audio/music/meter` for beats in ms.
+Reads: `generative/` and `audio/`, the two lower layers, mounted here as git submodules. A library reaches a mounted one through its entry by a relative path inside this tree, as `test/draws-in-turn.ts` reaches `generative/randomness/index.ts`. They're mounted, not installed: Node strips no types under `node_modules/`, so a library's TypeScript must sit in the tree. Of them, `performer/` reads `audio/base/util`, for a curve read between its points; `assignment/` reads `performer/`, `generative/paths` for its search and `audio/music/meter` for beats in ms; `feel/` reads `performer/`, `generative/randomness` and `generative/noise` for its draws and drift, and `audio/music/meter`.
 
 ## The mounts
 
