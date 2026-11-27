@@ -4,8 +4,8 @@
 import { join } from 'node:path';
 
 // the folders holding code, each a library at the root (README.md); the import rules' layout (test/module-rules.js) holds every one.
-// Never a mount's folder (generative/, audio/): their code is checked in their own repos. None yet
-export const CODE_FOLDERS = Object.freeze([]);
+// Never a mount's folder (generative/, audio/): their code is checked in their own repos
+export const CODE_FOLDERS = Object.freeze(['performer']);
 
 // the files the reader finds in each folder, by path from the root → text; the reader is sourcesIn() or testsIn()
 export function inCodeFolders(read, root) {

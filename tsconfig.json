@@ -25,5 +25,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["test/**/*", "tools/**/*"]
+  "include": ["performer/**/*", "test/**/*", "tools/**/*"]
 }

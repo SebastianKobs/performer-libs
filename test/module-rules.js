@@ -12,11 +12,14 @@ export const MOUNTS = Object.freeze(['generative/', 'audio/']);
 // The libraries in their import order, the one place it's kept.
 // A folder is a library, its entry its index.ts; another library is reached only through its entry, and inside one there are no
 // faces. A crossing the order or the table doesn't allow fails at once.
-// Each library's row is what it uses. None yet.
+// Each library's row is what it uses: the mounted libraries first, each with an empty row, then this repo's.
 export const LIBRARY_LAYOUT = Object.freeze({
-  order: [],
+  order: ['audio/base/util/', 'performer/'],
   libraries: [],
-  packages: {},
+  packages: {
+    'audio/base/util/': [],
+    'performer/': ['audio/base/util/'],
+  },
 });
 // the short names a module may have: none, the libraries' domain has no short words of its own yet
 export const SHORT_NAMES = Object.freeze({ allowed: [] });
