@@ -1,0 +1,34 @@
+# performer-libs
+
+**What this is.** How a musician plays, in TypeScript, each library usable alone: a player's effectors, their reach and speed limits, their loudness capped by their speed; which effector plays which note; timing and dynamics; later, players together. The third library layer, on generative-libs (draws, searches, variation) and audio-libs (meter, note maps, MIDI files), mounted inside it as git submodules at `generative/` and `audio/`. A project mounts this repo with `git submodule update --init --recursive`, so each library exists once. `README.md` says how. No library is written yet.
+
+**First steps.** `git submodule update --init --recursive`, `npm install` (mounted in a project, nothing: the project's install serves, `README.md`), then `make test-unit` runs the type check, the format check, the linter, Knip, the class members check and the clone finder, then the unit tests. The checks that know nothing of this project come from `ts-code-checks`, an optional dependency (`package.json`): without it they say they're skipped and the unit tests run uncapped.
+
+## The mounts
+
+- **Read-only here.** `generative/` and `audio/` are other repos: a change to one is made, tested with its own `make test-unit`, committed and pushed in its own repo, by its own rules; here only its pin moves (`git submodule update --remote <mount>`), committed with a TECHNICAL entry naming the new commit.
+- **Reached through an entry only.** A library here imports a mounted library through its `index.ts`, by a relative path inside this tree, never an npm package: Node strips no types under `node_modules/`. Each mounted library a library here uses is named in `test/module-rules.js` (`MOUNTS` says how). A `content.ts` of `audio/` pulls YAML in, which needs audio-libs' hooks: not used here.
+- **Left alone by every check.** Each check reads this repo's folders alone, `README.md`'s table says how; the mounts are checked in their own repos.
+
+## Rules for the code
+
+- **Test-driven.** A change in behavior starts with a test that fails for the reason it names; the library's tests are in its own `test/` folder, those across libraries in `test/unit/`, their shared helpers in `test/`.
+- **A library is a folder, its face its entry.** Its entry is `index.ts`. Another library, here or mounted, is reached only through its entry, and a library imports only those its row names in `test/module-rules.js`, the one place the import order is kept. What a library exports from its entry, and every public member of a class it exports there, is its API, kept though nothing here uses it. Anything else is exported only where another file uses it, a test aside, and a class member is public only where something outside its class uses it. A test reaches a library through its entry or a helper in a `test/` folder.
+- **Each library reads only what it needs,** so a project takes one without the rest. A shape two libraries share is matched by its type where one needn't import the other.
+- **Each file has one job, and every piece of state one owner.** A file is named for what it holds: its one class or type, by its name or its ending, its folder's name counting as part of its own, never repeated in it; a file of helpers, for their topic; never `shared`, `common`, `misc`, `utils` or `helpers`.
+- **Reuse first, special cases kept to the minimum.** Before writing code, look for something built that does the job already, here or in the mounts: use it or make it generic, in the repo it belongs to. The clone finder fails on a new clone over 60 tokens; the known ones are listed in `tools/known-clones.js`, a list that only shrinks.
+- **No file keeps state or acts as it loads, outside a class.** No top-level `let`, no instance made, no statement run as it loads; a lookup made once and typed read-only passes.
+- **Free of any medium:** no Web Audio, no DOM, no MIDI device, no three.js; what's played is values, a note, a time in beats, a velocity, and what they become is the caller's. The import test checks the Web Audio and three.js part.
+- **Nothing here owns time or chance:** a rule runs forward when its caller advances it, and its draws come from a `Randomness` handed in, so the same seed gives the same result.
+- **One order inside every file:** imports, types, constants, state, functions and classes, what runs as it loads; each helper below its first caller; every top-level function a `function` declaration.
+- **Readable, not terse:** names from the domain, no single letters but `x` and `y` (a point on the plane) in short scopes; if/else and early returns over ternaries, a ternary only to pick between two short values, never chained or nested. No top-level name under 3 characters.
+- **Comments say why,** in short plain sentences, one idea a line, under about 90 characters.
+- **American spelling in prose, code and names.**
+- **The docs say what is true now, and a test checks them** (`test/unit/docs-rules.test.js`, `ts-code-checks`' docs rules, skipped without it). Every path in backticks exists, written from this repo's root (`test/module-rules.js`, a mounted file through its mount, never from a project that mounts this repo) or beside its doc, and no doc points at another project's files: its fact is written into the README or the pointer dropped. A library's README: `# <its path>`; one paragraph on what it is, for a user outside this project; `Depends on:` one line, every library its row in `test/module-rules.js` names, or "nothing"; one `ts` example importing from `./index.ts`; `How it works` only where order matters, numbered; the face as one table `| Export | What it does |`, a row an export or a tight family, a function `name()`, a type or class bare, a method inside its class's row, the file in parentheses, nothing unexported named as face; `Tests:` one line naming each `test/*.test.js`, or why there are none. Written in generic words, a word of a project that uses them only as a labeled example. The test checks the exports both ways and the dependency line. No British spelling outside backticks and quotes. A sentence under about 40 words, a table cell at most two sentences.
+- **A test file run by hand runs with its memory capped,** `node node_modules/ts-code-checks/tools/memory-capped.js 1500M node --test <file>` (mounted, `node_modules/` the project's), as `make test-unit` runs them, which caps eight files at a time at 4G: a failing assertion printing a big value can run the machine out of memory. A Claude Code hook (`.claude/settings.json`) refuses `node --test` run without it.
+
+## Commits
+
+How commits are labeled and logged, and the hook that fills in their hashes, are in [`.githooks/rule-based-commit-logging/`](.githooks/rule-based-commit-logging/claude-rule.md): once per clone, `git config core.hooksPath .githooks`.
+
+@.githooks/rule-based-commit-logging/claude-rule.md

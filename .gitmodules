@@ -1,0 +1,6 @@
+[submodule "generative"]
+	path = generative
+	url = git@github.com:SebastianKobs/generative-libs.git
+[submodule "audio"]
+	path = audio
+	url = git@github.com:SebastianKobs/audio-libs.git
