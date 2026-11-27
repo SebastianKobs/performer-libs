@@ -28,9 +28,8 @@ export function assignEffectors({ notes, performer, costs = {}, tempo }: Assignm
 function statesOf(layers: readonly Layer[], search: StateSearch): LayerState[][] {
   const statesByLayer: LayerState[][] = [];
   let before = [startState()];
-  for (const [place, layer] of layers.entries()) {
-    const nextTime = layers[place + 1]?.time ?? Infinity;
-    before = statesAfter(before, layer, choicesFor(layer, search.performer, search.costs), nextTime, search);
+  for (const layer of layers) {
+    before = statesAfter(before, layer, choicesFor(layer, search.performer, search.costs), search);
     statesByLayer.push(before);
     if (before.length === 0) {
       break;

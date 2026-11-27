@@ -34,18 +34,16 @@ export function startState(): LayerState {
 
 // The states of a layer reached from those of the layer before: each earlier state with each choice its effectors can
 // play after their last strokes, and the caller's move allows; those alike in choice and memory are one state.
-// `nextTime` is the next layer's, Infinity after the last: a stroke that far back from it is forgotten.
 export function statesAfter(
   before: readonly LayerState[],
   layer: Layer,
   choices: readonly LayerChoice[],
-  nextTime: number,
   search: StateSearch,
 ): LayerState[] {
   const states = new Map<string, { state: LayerState; ways: Map<number, number> }>();
   for (const earlier of before) {
     for (const choice of choices) {
-      const reached = reachedState(earlier, layer, choice, nextTime, search);
+      const reached = reachedState(earlier, layer, choice, search);
       if (reached === undefined) {
         continue;
       }
@@ -57,19 +55,18 @@ export function statesAfter(
   return [...states.values()].map(({ state }) => state);
 }
 
-// The choice played after an earlier state: its strokes, the memory it leaves and the move's cost; none where an
-// effector can't play its stroke yet or the move is forbidden
+// The choice played after an earlier state: its strokes, each at its own note's time, the memory it leaves and the
+// move's cost; none where an effector can't play its stroke yet or the move is forbidden
 function reachedState(
   earlier: LayerState,
   layer: Layer,
   choice: LayerChoice,
-  nextTime: number,
   { performer, costs }: StateSearch,
 ): { strokes: AssignedStroke[]; memory: Map<string, PlayedStroke>; move: number } | undefined {
   const strokes = choice.effectors.map((effector, place) => ({
     effector,
     target: layer.notes[place]?.target ?? '',
-    time: layer.time,
+    time: layer.notes[place]?.time ?? layer.time,
   }));
   const memory = new Map(earlier.memory);
   for (const stroke of strokes) {
@@ -84,10 +81,10 @@ function reachedState(
   if (move === Infinity) {
     return undefined;
   }
-  return { strokes, memory: forgotten(memory, nextTime, performer.longestLimit), move };
+  return { strokes, memory: forgotten(memory, layer.nextTime, performer.longestLimit), move };
 }
 
-// the memory without what no limit reaches from the next layer, by effector name so alike memories read alike
+// the memory without what no limit reaches from any stroke to come, by effector name so alike memories read alike
 function forgotten(
   memory: Map<string, PlayedStroke>,
   nextTime: number,

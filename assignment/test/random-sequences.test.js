@@ -31,11 +31,12 @@ function drawFrom(randomness, list) {
   return list[drawWhole(randomness, list.length)];
 }
 
-// notes on a grid of `step` ms, `slots` long, so some fall together; a few anchored to an effector that reaches the
-// note's target, or to any where none does
+// notes on a grid of `step` ms, `slots` long, so some fall together, each sounding on its place; a few anchored to an
+// effector that reaches the note's target, or to any where none does
 function randomNotes(randomness, count, performer, targets, { slots = count + 2, step = 40 } = {}) {
   return Array.from({ length: count }, () => {
-    const note = { time: step * drawWhole(randomness, slots), target: drawFrom(randomness, targets) };
+    const at = drawWhole(randomness, slots);
+    const note = { at, time: step * at, target: drawFrom(randomness, targets) };
     if (randomness.next() >= 0.15) {
       return note;
     }
@@ -64,14 +65,19 @@ function randomCosts(randomness, performer, targets) {
   };
 }
 
-// the notes by time, those at one time a layer in the notes' order, each note with its place
+// the notes by their place on the grid, those at one place a layer in the notes' order, each note with its index
 function layersOf(notes) {
-  const times = [...new Set(notes.map((note) => note.time))].sort((one, other) => one - other);
-  return times.map((time) => notes.flatMap((note, index) => (note.time === time ? [{ ...note, index }] : [])));
+  const places = [...new Set(notes.map((note) => note.at))].sort((one, other) => one - other);
+  return places.map((at) => notes.flatMap((note, index) => (note.at === at ? [{ ...note, index }] : [])));
 }
 
-// Whether an effector a note keeps the body's limits and the anchors: each effector's strokes one after another as
-// checkStroke allows, each layer's effectors free to sound together
+// when a layer's earliest note sounds
+function earliestOf(layer) {
+  return Math.min(...layer.map((note) => note.time));
+}
+
+// Whether an effector a note keeps the body's limits and the anchors: each effector's strokes one after another, each at
+// its own time, as checkStroke allows, each layer's effectors free to sound together
 function isPlayable(notes, effectors, performer) {
   if (notes.some((note, index) => note.effector !== undefined && note.effector !== effectors[index])) {
     return false;
@@ -107,7 +113,7 @@ function costOf(notes, effectors, performer, costs) {
     if (before !== undefined) {
       cost += costs.moveCost(strokesOf(before), strokes);
     }
-    const startsPhrase = before === undefined || layer[0].time - before[0].time >= performer.longestLimit;
+    const startsPhrase = before === undefined || earliestOf(layer) - earliestOf(before) >= performer.longestLimit;
     if (startsPhrase && !strokes.some((stroke) => stroke.effector === costs.lead.effector)) {
       cost += costs.lead.cost;
     }
@@ -125,11 +131,13 @@ function* everyAssignment(count, effectorNames, done = []) {
   }
 }
 
-test('assignEffectors(): the same cost as the cheapest of every assignment tried, on small seeded sequences', () => {
-  const randomness = seededRandomness(23);
+// Over so many small seeded rounds, each sequence's assignment against every one tried: none found where none plays,
+// else the cheapest cost, playable and counted as the costs say. `feel` moves each round's notes off their places.
+// How many rounds found one.
+function againstEveryAssignment(randomness, rounds, feel = (notes) => notes) {
   let found = 0;
-  for (let round = 0; round < 200; round++) {
-    const notes = randomNotes(randomness, 1 + drawWhole(randomness, 6), SMALL_BODY, SMALL_TARGETS);
+  for (let round = 0; round < rounds; round++) {
+    const notes = feel(randomNotes(randomness, 1 + drawWhole(randomness, 6), SMALL_BODY, SMALL_TARGETS));
     const costs = randomCosts(randomness, SMALL_BODY, SMALL_TARGETS);
     let cheapest = Infinity;
     for (const effectors of everyAssignment(notes.length, SMALL_BODY.effectorNames)) {
@@ -149,6 +157,20 @@ test('assignEffectors(): the same cost as the cheapest of every assignment tried
     assert.ok(isPlayable(notes, result.effectors, SMALL_BODY), what);
     assert.equal(costOf(notes, result.effectors, SMALL_BODY, costs), result.cost, `${what}: its cost as counted`);
   }
+  return found;
+}
+
+test('assignEffectors(): the same cost as the cheapest of every assignment tried, on small seeded sequences', () => {
+  const found = againstEveryAssignment(seededRandomness(23), 200);
+  assert.ok(found > 50, `enough rounds with an assignment to compare: ${found}`);
+});
+
+test('assignEffectors(): the same as every assignment tried where a feel plays each note off its place', () => {
+  // up to 25 ms either way on a grid of 40: a layer's notes apart, and a later layer's note at times before an
+  // earlier one's
+  const randomness = seededRandomness(29);
+  const felt = (notes) => notes.map((note) => ({ ...note, time: note.time + 25 * (2 * randomness.next() - 1) }));
+  const found = againstEveryAssignment(randomness, 300, felt);
   assert.ok(found > 50, `enough rounds with an assignment to compare: ${found}`);
 });
 
@@ -208,15 +230,15 @@ function denseSequence(randomness) {
   const notes = [];
   for (let sixteenth = 0; sixteenth < 64 * 16; sixteenth++) {
     const time = sixteenth / 4;
-    notes.push({ time, target: drawFrom(randomness, handTargets) });
+    notes.push({ at: time, time, target: drawFrom(randomness, handTargets) });
     if (sixteenth % 4 === 0 && randomness.next() < 0.5) {
-      notes.push({ time, target: 'cymbal' });
+      notes.push({ at: time, time, target: 'cymbal' });
     }
     if (sixteenth % 2 === 0 && randomness.next() < 0.6) {
-      notes.push({ time, target: 'low pedal' });
+      notes.push({ at: time, time, target: 'low pedal' });
     }
     if (sixteenth % 8 === 4) {
-      notes.push({ time, target: 'high pedal' });
+      notes.push({ at: time, time, target: 'high pedal' });
     }
   }
   return notes;
